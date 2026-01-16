@@ -1,0 +1,10 @@
+version: '3.8'
+services:
+  api:
+    build: ./api
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      # Change this to point to the correct subfolder on your host
+      - ./api/config:/app/config

@@ -1,0 +1,99 @@
+{
+  "clients": {
+    "ELBG": {
+      "name": "ELBG Client",
+      "domain": "elbg.example.com",
+      "type": "nginx",
+      "config_file": "elbg.conf",
+      "config_path": "nginx/elbg.conf",
+      "repo": "edge-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT2": {
+      "name": "Client Two",
+      "domain": "client2.example.com",
+      "type": "k8s",
+      "config_file": "client2-ingress.yaml",
+      "config_path": "ingress/client2-ingress.yaml",
+      "namespace": "client2",
+      "repo": "k8s-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT3": {
+      "name": "Client Three",
+      "domain": "client3.example.com",
+      "type": "nginx",
+      "config_file": "client3.conf",
+      "config_path": "nginx/client3.conf",
+      "repo": "edge-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT4": {
+      "name": "Client Four",
+      "domain": "client4.example.com",
+      "type": "k8s",
+      "config_file": "client4-ingress.yaml",
+      "config_path": "ingress/client4-ingress.yaml",
+      "namespace": "client4",
+      "repo": "k8s-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT5": {
+      "name": "Client Five",
+      "domain": "client5.example.com",
+      "type": "nginx",
+      "config_file": "client5.conf",
+      "config_path": "nginx/client5.conf",
+      "repo": "edge-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT6": {
+      "name": "Client Six",
+      "domain": "client6.example.com",
+      "type": "k8s",
+      "config_file": "client6-ingress.yaml",
+      "config_path": "ingress/client6-ingress.yaml",
+      "namespace": "client6",
+      "repo": "k8s-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT7": {
+      "name": "Client Seven",
+      "domain": "client7.example.com",
+      "type": "nginx",
+      "config_file": "client7.conf",
+      "config_path": "nginx/client7.conf",
+      "repo": "edge-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT8": {
+      "name": "Client Eight",
+      "domain": "client8.example.com",
+      "type": "k8s",
+      "config_file": "client8-ingress.yaml",
+      "config_path": "ingress/client8-ingress.yaml",
+      "namespace": "client8",
+      "repo": "k8s-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT9": {
+      "name": "Client Nine",
+      "domain": "client9.example.com",
+      "type": "nginx",
+      "config_file": "client9.conf",
+      "config_path": "nginx/client9.conf",
+      "repo": "edge-config",
+      "maintenance_enabled": false
+    },
+    "CLIENT10": {
+      "name": "Client Ten",
+      "domain": "client10.example.com",
+      "type": "k8s",
+      "config_file": "client10-ingress.yaml",
+      "config_path": "ingress/client10-ingress.yaml",
+      "namespace": "client10",
+      "repo": "k8s-config",
+      "maintenance_enabled": false
+    }
+  }
+}

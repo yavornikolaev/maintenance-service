@@ -1,0 +1,64 @@
+# K8s Config Pipeline - Ingress Maintenance
+stages:
+  - modify_config
+  - deploy
+
+modify_k8s_ingress:
+  stage: modify_config
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git yq
+    - git config user.email "ci@example.com"
+    - git config user.name "GitLab CI"
+  script:
+    - |
+      echo "Processing K8S maintenance ${ACTION} for ${CLIENT_ID} (${DOMAIN})"
+      
+      if [ "$ACTION" = "enable" ]; then
+        echo "🔴 ENABLING maintenance mode for ingress..."
+        
+        # Backup original
+        cp ${CONFIG_PATH} ${CONFIG_PATH}.backup
+        
+        # Add maintenance annotation to ingress
+        yq eval -i '.metadata.annotations."nginx.ingress.kubernetes.io/custom-http-errors" = "503"' ${CONFIG_PATH}
+        yq eval -i '.metadata.annotations."nginx.ingress.kubernetes.io/default-backend" = "maintenance-backend"' ${CONFIG_PATH}
+        
+        # Add maintenance label
+        yq eval -i '.metadata.labels.maintenance = "enabled"' ${CONFIG_PATH}
+        
+        COMMIT_MSG="🔴 [K8S] Enable maintenance for ${CLIENT_ID} (${NAMESPACE})"
+        
+      else
+        echo "🟢 DISABLING maintenance mode for ingress..."
+        
+        # Remove maintenance annotations
+        yq eval -i 'del(.metadata.annotations."nginx.ingress.kubernetes.io/custom-http-errors")' ${CONFIG_PATH}
+        yq eval -i 'del(.metadata.annotations."nginx.ingress.kubernetes.io/default-backend")' ${CONFIG_PATH}
+        yq eval -i 'del(.metadata.labels.maintenance)' ${CONFIG_PATH}
+        
+        COMMIT_MSG="🟢 [K8S] Disable maintenance for ${CLIENT_ID} (${NAMESPACE})"
+      fi
+      
+      # Show diff
+      git diff ${CONFIG_PATH}
+      
+      # Commit and push
+      git add ${CONFIG_PATH}
+      if git commit -m "${COMMIT_MSG}"; then
+        git push https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:main
+        echo "✅ Ingress config pushed"
+      fi
+  only:
+    - triggers
+
+apply_k8s_config:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  script:
+    - |
+      echo "Applying ingress config to ${NAMESPACE}"
+      kubectl apply -f ${CONFIG_PATH} -n ${NAMESPACE}
+      echo "✅ Ingress updated"
+  only:
+    - triggers

@@ -1,0 +1,120 @@
+stages:
+  - modify
+  - deploy
+
+variables:
+  GIT_STRATEGY: clone
+
+modify_nginx_config:
+  stage: modify
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git
+  script:
+    - |
+      # Configure git
+      git config user.email "ci@example.com"
+      git config user.name "GitLab CI"
+      
+      # Determine action
+      if [ "$ACTION" = "enable" ]; then
+        echo "Enabling maintenance for $CLIENT_ID ($DOMAIN)"
+        
+        # Add maintenance block to nginx config
+        cat >> nginx/$NGINX_CONFIG <<EOF
+      
+      # MAINTENANCE MODE - AUTO GENERATED
+      location / {
+        proxy_pass http://maintenance.oddstech.net;
+      }
+      # END MAINTENANCE MODE
+      EOF
+        
+      else
+        echo "Disabling maintenance for $CLIENT_ID ($DOMAIN)"
+        
+        # Remove maintenance block from nginx config
+        sed -i '/# MAINTENANCE MODE - AUTO GENERATED/,/# END MAINTENANCE MODE/d' nginx/$NGINX_CONFIG
+      fi
+      
+      # Commit and push changes
+      git add nginx/$NGINX_CONFIG
+      git commit -m "[$ACTION] Maintenance mode for $CLIENT_ID ($DOMAIN)" || echo "No changes"
+      git push https://oauth2:${GITLAB_TOKEN}@gitlab.com/${EDGE_CONFIG_REPO}.git HEAD:main
+  only:
+    - triggers
+
+trigger_ansible:
+  stage: deploy
+  trigger:
+    project: your-group/ansible-deployment
+    strategy: depend
+  variables:
+    DEPLOY_TARGET: nginx
+    CONFIG_UPDATED: "true"
+  only:
+    - triggers
+
+
+///
+# Edge Config Pipeline - NGINX Maintenance
+stages:
+  - modify_config
+  - deploy
+
+modify_nginx_config:
+  stage: modify_config
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git
+    - git config user.email "ci@example.com"
+    - git config user.name "GitLab CI"
+  script:
+    - |
+      echo "Processing NGINX maintenance ${ACTION} for ${CLIENT_ID} (${DOMAIN})"
+      
+      if [ "$ACTION" = "enable" ]; then
+        echo "🔴 ENABLING maintenance mode..."
+        
+        # Add maintenance block to nginx config
+        cat >> ${CONFIG_PATH} <<'EOFNGINX'
+      
+      # MAINTENANCE MODE - ${CLIENT_ID} - AUTO GENERATED
+      location / {
+        return 503;
+      }
+      
+      error_page 503 @maintenance;
+      location @maintenance {
+        root /var/www/maintenance;
+        try_files /maintenance.html =503;
+      }
+      # END MAINTENANCE MODE - ${CLIENT_ID}
+      EOFNGINX
+        
+        COMMIT_MSG="🔴 [NGINX] Enable maintenance for ${CLIENT_ID}"
+        
+      else
+        echo "🟢 DISABLING maintenance mode..."
+        sed -i "/# MAINTENANCE MODE - ${CLIENT_ID}/,/# END MAINTENANCE MODE - ${CLIENT_ID}/d" ${CONFIG_PATH}
+        COMMIT_MSG="🟢 [NGINX] Disable maintenance for ${CLIENT_ID}"
+      fi
+      
+      git add ${CONFIG_PATH}
+      if git commit -m "${COMMIT_MSG}"; then
+        git push https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:main
+        echo "✅ Config pushed"
+      fi
+  only:
+    - triggers
+
+deploy_nginx:
+  stage: deploy
+  trigger:
+    project: your-group/ansible-deployment
+    strategy: depend
+  variables:
+    DEPLOY_TARGET: nginx
+    CLIENT_ID: $CLIENT_ID
+  only:
+    - triggers
