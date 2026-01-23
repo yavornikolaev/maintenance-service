@@ -1,64 +1,62 @@
-# K8s Config Pipeline - Ingress Maintenance
 stages:
   - modify_config
-  - deploy
 
-modify_k8s_ingress:
+modify_k8s_maintenance:
   stage: modify_config
-  image: alpine:latest
+  image: oddstech-registry.cr.de-fra.ionos.com/git-kustomize:main-1737012833
   before_script:
-    - apk add --no-cache git yq
-    - git config user.email "ci@example.com"
-    - git config user.name "GitLab CI"
+    - git config --global user.email "gitlab_admin@oddstech.net"
+    - git config --global user.name "GitLab CI/CD"
+    - git remote set-url origin https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
   script:
     - |
-      echo "Processing K8S maintenance ${ACTION} for ${CLIENT_ID} (${DOMAIN})"
+      set -e
       
-      if [ "$ACTION" = "enable" ]; then
-        echo "ENABLING maintenance mode for ingress..."
-        
-        # Backup original
-        cp ${CONFIG_PATH} ${CONFIG_PATH}.backup
-        
-        # Add maintenance annotation to ingress
-        yq eval -i '.metadata.annotations."nginx.ingress.kubernetes.io/custom-http-errors" = "503"' ${CONFIG_PATH}
-        yq eval -i '.metadata.annotations."nginx.ingress.kubernetes.io/default-backend" = "maintenance-backend"' ${CONFIG_PATH}
-        
-        # Add maintenance label
-        yq eval -i '.metadata.labels.maintenance = "enabled"' ${CONFIG_PATH}
-        
-        COMMIT_MSG="[K8S] Enable maintenance for ${CLIENT_ID} (${NAMESPACE})"
-        
-      else
-        echo "DISABLING maintenance mode for ingress..."
-        
-        # Remove maintenance annotations
-        yq eval -i 'del(.metadata.annotations."nginx.ingress.kubernetes.io/custom-http-errors")' ${CONFIG_PATH}
-        yq eval -i 'del(.metadata.annotations."nginx.ingress.kubernetes.io/default-backend")' ${CONFIG_PATH}
-        yq eval -i 'del(.metadata.labels.maintenance)' ${CONFIG_PATH}
-        
-        COMMIT_MSG="[K8S] Disable maintenance for ${CLIENT_ID} (${NAMESPACE})"
-      fi
+      INGRESS_NAME=$(awk '/^  name:/ {print $2; exit}' "${CONFIG_PATH}")
+      echo "Target Ingress Name: ${INGRESS_NAME}"
       
-      # Show diff
-      git diff ${CONFIG_PATH}
-      
-      # Commit and push
-      git add ${CONFIG_PATH}
-      if git commit -m "${COMMIT_MSG}"; then
-        git push https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:main
-        echo "Ingress config pushed"
-      fi
-  only:
-    - triggers
+      cd oddstech-services/
 
-apply_k8s_config:
-  stage: deploy
-  image: bitnami/kubectl:latest
-  script:
-    - |
-      echo "Applying ingress config to ${NAMESPACE}"
-      kubectl apply -f ${CONFIG_PATH} -n ${NAMESPACE}
-      echo "Ingress updated"
-  only:
-    - triggers
+      PATCH_FILE="patches/maintenance_${CLIENT_ID}.yaml"
+
+      if [ "$ACTION" = "enable" ]; then
+        echo "Enabling maintenance for ${CLIENT_ID}..."
+        
+ 
+        sed "s/\\\${CLIENT_ID}/${CLIENT_ID}/g" patches/maintenance.yaml.tmpl > ${PATCH_FILE}
+        
+
+        kustomize edit add patch --path ${PATCH_FILE} --kind Ingress --name "${INGRESS_NAME}"
+        
+
+        git add kustomization.yaml ${PATCH_FILE}
+        COMMIT_MSG="[ci skip] Enable maintenance for ${CLIENT_ID} (${INGRESS_NAME})"
+
+      elif [ "$ACTION" = "disable" ]; then
+        echo "Disabling maintenance for ${INGRESS_NAME}..."
+        
+
+        kustomize edit remove patch --path ${PATCH_FILE} --kind Ingress --name "${INGRESS_NAME}" || true
+        
+
+        rm ${PATCH_FILE} || true
+        
+
+        git add kustomization.yaml
+        git add ${PATCH_FILE} || true # staging на изтриването за чист rebase
+        
+        COMMIT_MSG="[ci skip] Disable maintenance for ${CLIENT_ID} (${INGRESS_NAME})"
+      fi
+
+
+      if ! git diff --cached --exit-code; then
+        echo "Changes detected, committing..."
+        git commit -m "${COMMIT_MSG}"
+        git pull --rebase origin develop
+        git push origin HEAD:develop
+      else
+        echo "No changes needed."
+      fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "web"
