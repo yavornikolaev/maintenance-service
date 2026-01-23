@@ -74,7 +74,7 @@ modify_nginx_config:
       echo "Processing NGINX maintenance ${ACTION} for ${CLIENT_ID} (${DOMAIN})"
       
       if [ "$ACTION" = "enable" ]; then
-        echo "🔴 ENABLING maintenance mode..."
+        echo "ENABLING maintenance mode..."
         
         # Add maintenance block to nginx config
         cat >> ${CONFIG_PATH} <<'EOFNGINX'
@@ -92,18 +92,18 @@ modify_nginx_config:
       # END MAINTENANCE MODE - ${CLIENT_ID}
       EOFNGINX
         
-        COMMIT_MSG="🔴 [NGINX] Enable maintenance for ${CLIENT_ID}"
+        COMMIT_MSG="[NGINX] Enable maintenance for ${CLIENT_ID}"
         
       else
-        echo "🟢 DISABLING maintenance mode..."
+        echo "DISABLING maintenance mode..."
         sed -i "/# MAINTENANCE MODE - ${CLIENT_ID}/,/# END MAINTENANCE MODE - ${CLIENT_ID}/d" ${CONFIG_PATH}
-        COMMIT_MSG="🟢 [NGINX] Disable maintenance for ${CLIENT_ID}"
+        COMMIT_MSG="[NGINX] Disable maintenance for ${CLIENT_ID}"
       fi
       
       git add ${CONFIG_PATH}
       if git commit -m "${COMMIT_MSG}"; then
         git push https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:main
-        echo "✅ Config pushed"
+        echo "Config pushed"
       fi
   only:
     - triggers

@@ -1,0 +1,23 @@
+variables:
+  PROJECT_NAME: "maintenance-service"
+
+stages:
+  - build
+
+build:
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "maintenance-pages"'
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  before_script:
+    - cat ${IONOS_REGCRED_FILE} > /kaniko/.docker/config.json 
+    - export EPOCH_TIME=$(date +"%s")
+    - echo "EPOCH_TIME=$EPOCH_TIME" > version.txt
+
+  script:
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${IONOS_REGISTRY_URL}/${PROJECT_NAME}:${CI_COMMIT_BRANCH}-${EPOCH_TIME}"

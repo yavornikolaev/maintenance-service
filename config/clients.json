@@ -1,5 +1,14 @@
 {
   "clients": {
+    "BTUA": {
+      "name": "BTUA Client",
+      "domain": "btua.example.com",
+      "type": "nginx",
+      "config_file": "btua.conf",
+      "config_path": "nginx/btua.conf",
+      "repo": "edge-config",
+      "maintenance_enabled": false
+    },
     "ELBG": {
       "name": "ELBG Client",
       "domain": "elbg.example.com",

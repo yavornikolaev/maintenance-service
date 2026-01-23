@@ -1,10 +1,11 @@
-import json
 import os
+import json
 from threading import Lock
 
-STATE_FILE = "/app/config/clients.json"
-lock = Lock()
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATE_FILE = os.getenv("STATE_FILE_PATH", os.path.join(BASE_DIR, "config", "clients.json"))
 
+lock = Lock()
 def get_client_state(client_id: str):
     """Get current maintenance state for a client"""
     with lock:
