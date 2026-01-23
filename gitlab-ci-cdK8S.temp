@@ -5,7 +5,7 @@ modify_k8s_maintenance:
   stage: modify_config
   image: oddstech-registry.cr.de-fra.ionos.com/git-kustomize:main-1737012833
   before_script:
-    - git config --global user.email "gitlab_admin@oddstech.net"
+    - git config --global user.email "gitlab_admin@gitlab.com"
     - git config --global user.name "GitLab CI/CD"
     - git remote set-url origin https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
   script:
