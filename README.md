@@ -1,5 +1,7 @@
 # Maintenance Service
 
+The Maintenance API service provides endpoints to enable/disable maintenance mode for different platforms. When maintenance is enabled, GitLab CI pipelines are triggered to update the nginx/ingress configurations using Kustomize, redirecting traffic to the appropriate maintenance pages hosted by the Maintenance service.
+
 ## Pipeline Schema
 
 The maintenance service consists of an API component and static HTML pages for different clients use dynamic header X-platform-Site $ for each client. The full pipeline works as follows:
@@ -15,8 +17,6 @@ Nginx/Ingress Configuration
 Maintenance Service
 (Static HTML for clients)
 ```
-
-The Maintenance API service provides endpoints to enable/disable maintenance mode for different platforms. When maintenance is enabled, GitLab CI pipelines are triggered to update the nginx/ingress configurations using Kustomize, redirecting traffic to the appropriate maintenance pages hosted by the Maintenance service.
 
 ### Key Features and Workflow
 
